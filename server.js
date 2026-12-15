@@ -113,6 +113,15 @@ const app = express();
 app.use(express.json({ limit: '4mb' })); // site plans are sent as small data-URL images
 app.use(express.static('public'));
 
+// Make sure MongoDB is connected before any API route runs
+app.use('/api', async (req, res, next) => {
+  try { await connect(); next(); }
+  catch (e) {
+    console.error(e);
+    res.status(503).json({ error: 'Can’t reach the database. Check MONGODB_URI and Atlas Network Access.' });
+  }
+});
+
 // Everything a screen needs, in one call. Polled every few seconds.
 app.get('/api/state', async (req, res) => {
   const date = req.query.date || '2027-09-09';
@@ -253,31 +262,44 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Something went wrong on the server.' });
 });
 
-// ---------- start ----------
+// ---------- database connection ----------
+// Connects on the first request and reuses the connection after that.
+// This works both locally (`npm start`) and on Vercel, where the app only
+// wakes up when a request arrives.
 
-async function start() {
-  let uri = process.env.MONGODB_URI;
-  if (!uri) {
-    const { MongoMemoryServer } = require('mongodb-memory-server');
-    const mem = await MongoMemoryServer.create();
-    uri = mem.getUri();
-    console.log('No MONGODB_URI found, so using a temporary in-memory MongoDB (resets on restart).');
-  }
-  const client = new MongoClient(uri);
-  await client.connect();
-  db = client.db(process.env.DB_NAME || 'kitroom');
-
-  if ((await db.collection('items').countDocuments()) === 0) {
-    await seed(db);
-    console.log('Loaded demo data.');
-  }
-
-  app.listen(PORT, () => {
-    const lan = Object.values(os.networkInterfaces()).flat().find((n) => n.family === 'IPv4' && !n.internal);
-    console.log(`\nKitroom is running:\n  This computer:   http://localhost:${PORT}`);
-    if (lan) console.log(`  Same Wi-Fi:      http://${lan.address}:${PORT}`);
-    console.log('');
-  });
+let connecting;
+function connect() {
+  connecting ||= (async () => {
+    let uri = process.env.MONGODB_URI;
+    if (!uri) {
+      if (process.env.VERCEL) throw new Error('MONGODB_URI is not set. Add it in Vercel > Settings > Environment Variables, then redeploy.');
+      const { MongoMemoryServer } = require('mongodb-memory-server');
+      const mem = await MongoMemoryServer.create();
+      uri = mem.getUri();
+      console.log('No MONGODB_URI found, so using a temporary in-memory MongoDB (resets on restart).');
+    }
+    const client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
+    await client.connect();
+    db = client.db(process.env.DB_NAME || 'kitroom');
+    if ((await db.collection('items').countDocuments()) === 0) {
+      await seed(db);
+      console.log('Loaded demo data.');
+    }
+    return db;
+  })().catch((e) => { connecting = null; throw e; }); // let the next request try again
+  return connecting;
 }
 
-start().catch((e) => { console.error(e); process.exit(1); });
+// Vercel imports the app; `npm start` runs this file directly and listens.
+module.exports = app;
+
+if (require.main === module) {
+  connect().then(() => {
+    app.listen(PORT, () => {
+      const lan = Object.values(os.networkInterfaces()).flat().find((n) => n.family === 'IPv4' && !n.internal);
+      console.log(`\nKitroom is running:\n  This computer:   http://localhost:${PORT}`);
+      if (lan) console.log(`  Same Wi-Fi:      http://${lan.address}:${PORT}`);
+      console.log('');
+    });
+  }).catch((e) => { console.error(e); process.exit(1); });
+}
