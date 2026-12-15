@@ -32,6 +32,7 @@ If you don't set up a database, an in-memory MongoDB starts automatically. It wo
 | File | What it does |
 | --- | --- |
 | `server.js` | Express API plus the MongoDB connection. All availability rules live here. |
+| `api/index.js` + `vercel.json` | Vercel hookup: runs `server.js` as a serverless function for every `/api/...` request. Set `MONGODB_URI` in Vercel's Environment Variables. |
 | `seed.js` | Demo data. The Sept 9 numbers match the Figma. |
 | `public/index.html` | Page shell: header, nav, footer. |
 | `public/app.js` | The whole front end: state, views, click handlers, and the 3-second polling. |

@@ -61,8 +61,9 @@ async function api(path, opts = {}) {
     headers: { 'Content-Type': 'application/json' },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || 'Something went wrong.');
+  const json = await res.json().catch(() => null);
+  if (!json) throw new Error(`The server didn’t send data (HTTP ${res.status} from ${path.split('?')[0]}). The API may not be deployed.`);
+  if (!res.ok) throw new Error(json.error || `Something went wrong (HTTP ${res.status}).`);
   return json;
 }
 
@@ -76,8 +77,15 @@ async function sync({ quiet = false } = {}) {
     S.lastSync = Date.now();
     setLive(true);
     if (changed) { reconcile(); render(); }
-  } catch {
+  } catch (e) {
     setLive(false);
+    // Nothing loaded yet: say why instead of sitting on "Loading…" forever
+    if (!S.data) {
+      $main.innerHTML = `<div class="wrap" style="padding:60px 20px;max-width:640px">
+        <h1 class="page-title">Can’t load the kitroom</h1>
+        <div class="alert" role="alert">${esc(e.message)}</div>
+        <p class="muted small" style="margin-top:12px">Retrying every few seconds.</p></div>`;
+    }
   }
 }
 const fingerprint = (d) => JSON.stringify([d.date, d.items, d.slots, d.requests, d.activity.map((a) => a._id)]);
