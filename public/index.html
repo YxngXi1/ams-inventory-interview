@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kitroom · AMS event equipment</title>
+  <meta name="theme-color" content="#0051A5">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 4h10l-6 24H0z' fill='%23EF1829'/%3E%3Cpath d='M17 4h10l-6 24H11z' fill='%23FFC710'/%3E%3Cpath d='M28 4h4v6l-4.5 18H22z' fill='%230051A5'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&family=Volkhov:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="#/equipment" aria-label="Kitroom home">
+        <!-- Drop the official all-white AMS logo at public/ams-logo-white.png and it replaces the placeholder. -->
+        <span class="logo-slot">
+          <img src="ams-logo-white.png" alt="AMS" onerror="this.remove()">
+          <span class="logo-placeholder" aria-hidden="true">AMS logo</span>
+        </span>
+        <span class="brand-name">Kitroom</span>
+      </a>
+
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" data-action="menu">
+        <span></span><span></span><span></span><span class="sr">Menu</span>
+      </button>
+
+      <nav id="nav" class="nav" aria-label="Main">
+        <div class="nav-main">
+          <a href="#/equipment" data-nav="equipment">Equipment</a>
+          <a href="#/requests" data-nav="requests">My requests</a>
+        </div>
+        <div class="nav-side">
+          <a href="#/admin" data-nav="admin">Admin view</a>
+          <label class="who">
+            <span class="sr">You are signed in as</span>
+            <select id="faculty"></select>
+          </label>
+        </div>
+      </nav>
+    </div>
+    <div class="tricolour" aria-hidden="true"><i></i><i></i></div>
+  </header>
+
+  <main id="main" tabindex="-1"></main>
+
+  <footer class="foot">
+    <span class="live"><i class="dot"></i><span id="sync">Connecting…</span></span>
+    <span>Kitroom is a demo for the Alma Mater Society. Open it in two windows as different faculties and watch the counts move.</span>
+  </footer>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="modal-root"></div>
+  <div id="sweep" class="sweep" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
